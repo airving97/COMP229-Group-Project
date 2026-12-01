@@ -1,5 +1,6 @@
 require("dotenv").config();
 
+const authRoutes = require("./routes/authRoutes");
 const express = require("express");
 const connectDB = require("./config/db");
 const itemController = require("controllers/itemController");   
@@ -11,6 +12,8 @@ app.use(cors());
 app.use(express.json());
 // Connect to MongoDB
 connectDB();
+
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req, res) => {
     res.send("CareerConnect API is running!");

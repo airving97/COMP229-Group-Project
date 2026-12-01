@@ -41,5 +41,5 @@ const appointmentSchema = new mongoose.Schema(
 );
 appointmentSchema.index({ userId: 1 });
 appointmentSchema.index({ jobApplicationId: 1 });
-module.exports = mongoose.model("Appointment", appointmentSchema);
+module.exports = mongoose.model("Appointment", appointmentSchema, "appointment");
 
