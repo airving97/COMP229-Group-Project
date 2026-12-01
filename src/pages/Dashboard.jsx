@@ -1,8 +1,53 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+const TYPE_OPTIONS = [
+  'Career Counselling',
+  'Resume Review',
+  'Interview Preparation'
+]
+
+const LOCATION_OPTIONS = ['Online', 'In-Person']
+
+function SelectOrType({ id, options, value, onChange, className, placeholder }) {
+  const isPreset = options.includes(value)
+
+  return (
+    <>
+      <select
+        id={id}
+        className={className}
+        value={isPreset ? value : 'Other'}
+        onChange={e => onChange(e.target.value === 'Other' ? '' : e.target.value)}
+      >
+        {options.map(option => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+        <option value="Other">Other (type your own)</option>
+      </select>
+
+      {!isPreset && (
+        <input
+          type="text"
+          className={`${className || ''} extra-input`}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          required
+        />
+      )}
+    </>
+  )
+}
 
 function Dashboard() {
+  const [editingId, setEditingId] = useState(null)
+  const [editData, setEditData] = useState({})
+  const [editingApptId, setEditingApptId] = useState(null)
+  const [editApptData, setEditApptData] = useState({})
+  const [newType, setNewType] = useState(TYPE_OPTIONS[0])
+  useState(LOCATION_OPTIONS[0])
+
   const [applications, setApplications] = useState([
     {
       id: 1,
@@ -54,21 +99,31 @@ function Dashboard() {
     setApplications(applications.filter(app => app.id !== id))
   }
 
-  function editApplication(app) {
-    const title = prompt('Edit job title:', app.title)
-    if (title === null || title.trim() === '') return
+  function startEdit(app) {
+    setEditingId(app.id)
+    setEditData({
+      title: app.title,
+      company: app.company,
+      date: app.date,
+      status: app.status
+    })
+  }
 
-    const company = prompt('Edit company:', app.company)
-    if (company === null || company.trim() === '') return
+  function handleEditChange(event) {
+    setEditData({ ...editData, [event.target.name]: event.target.value })
+  }
 
-    const status = prompt('Edit status:', app.status)
-    if (status === null || status.trim() === '') return
+  function saveEdit(id) {
+    if (editData.title.trim() === '' || editData.company.trim() === '') return
 
     setApplications(applications.map(item =>
-      item.id === app.id
-        ? { ...item, title, company, status }
-        : item
+      item.id === id ? { ...item, ...editData } : item
     ))
+    setEditingId(null)
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
   }
 
   function addAppointment(event) {
@@ -77,19 +132,50 @@ function Dashboard() {
     const form = event.currentTarget
     const data = new FormData(form)
 
+    if (newType.trim() === '' || newLocation.trim() === '') return
+
     const newAppointment = {
       id: Date.now(),
-      type: data.get('type'),
+      type: newType.trim(),
       date: data.get('date'),
       time: data.get('time'),
-      location: data.get('location')
+      location: newLocation.trim()
     }
 
     setAppointments([...appointments, newAppointment])
     form.reset()
+    setNewType(TYPE_OPTIONS[0])
+    setNewLocation(LOCATION_OPTIONS[0])
     setShowAppointmentForm(false)
   }
 
+  function startEditAppointment(app) {
+    setEditingApptId(app.id)
+    setEditApptData({
+      type: app.type,
+      date: app.date,
+      time: app.time,
+      location: app.location
+    })
+  }
+
+  function handleApptEditChange(event) {
+    setEditApptData({ ...editApptData, [event.target.name]: event.target.value })
+  }
+
+  function saveAppointmentEdit(id) {
+    if (!editApptData.date || !editApptData.time) return
+    if (editApptData.type.trim() === '' || editApptData.location.trim() === '') return
+
+    setAppointments(appointments.map(item =>
+      item.id === id ? { ...item, ...editApptData } : item
+    ))
+    setEditingApptId(null)
+  }
+
+  function cancelAppointmentEdit() {
+    setEditingApptId(null)
+  }
   function deleteAppointment(id) {
     setAppointments(appointments.filter(app => app.id !== id))
   }
@@ -129,27 +215,47 @@ function Dashboard() {
             <form className="dashboard-form" onSubmit={addApplication}>
               <h3>Add a Job Application</h3>
 
-              <label>Job Title:</label>
-              <input name="title" type="text" required />
+              <div className="form-field">
+                <label htmlFor="title">Job Title</label>
+                <input id="title" name="title" type="text" required />
+              </div>
 
-              <label>Company:</label>
-              <input name="company" type="text" required />
+              <div className="form-field">
+                <label htmlFor="company">Company</label>
+                <input id="company" name="company" type="text" required />
+              </div>
 
-              <label>Date Applied:</label>
-              <input name="date" type="date" required />
+              <div className="form-field">
+                <label htmlFor="appDate">Date Applied</label>
+                <input id="appDate" name="date" type="date" required />
+              </div>
 
-              <label>Status:</label>
-              <select name="status">
-                <option>Applied</option>
-                <option>Under Review</option>
-                <option>Interview</option>
-                <option>Rejected</option>
-                <option>Accepted</option>
-              </select>
+              <div className="form-field">
+                <label htmlFor="status">Status</label>
+                <select id="status" name="status">
+                  <option>Applied</option>
+                  <option>Under Review</option>
+                  <option>Interview</option>
+                  <option>Rejected</option>
+                  <option>Accepted</option>
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="type">Appointment Type</label>
+                <SelectOrType
+                  id="type"
+                  options={TYPE_OPTIONS}
+                  value={newType}
+                  onChange={setNewType}
+                  placeholder="Type your appointment type"
+                />
+              </div>
 
-              <button type="submit" className="button">
-                Save Application
-              </button>
+              <div className="form-actions">
+                <button type="submit" className="button">
+                  Save Application
+                </button>
+              </div>
             </form>
           )}
 
@@ -167,21 +273,88 @@ function Dashboard() {
             <tbody>
               {applications.map(app => (
                 <tr key={app.id}>
-                  <td>{app.title}</td>
-                  <td>{app.company}</td>
-                  <td>{app.date}</td>
-                  <td>{app.status}</td>
-                  <td>
-                    <button onClick={() => editApplication(app)}>
-                      Edit
-                    </button>
-                    {' '}
-                    <button onClick={() => deleteApplication(app.id)}>
-                      Delete
-                    </button>
-                  </td>
+                  {editingId === app.id ? (
+                    <>
+                      <td>
+                        <input
+                          className="inline-input"
+                          name="title"
+                          value={editData.title}
+                          onChange={handleEditChange}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="inline-input"
+                          name="company"
+                          value={editData.company}
+                          onChange={handleEditChange}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="inline-input"
+                          name="date"
+                          type="date"
+                          value={editData.date}
+                          onChange={handleEditChange}
+                        />
+                      </td>
+                      <td>
+                        <td>
+                          <SelectOrType
+                            options={TYPE_OPTIONS}
+                            className="inline-input"
+                            value={editApptData.type}
+                            onChange={val => setEditApptData({ ...editApptData, type: val })}
+                            placeholder="Type your appointment type"
+                          />
+                        </td>
+                        <td>
+                          <SelectOrType
+                            options={LOCATION_OPTIONS}
+                            className="inline-input"
+                            value={editApptData.location}
+                            onChange={val => setEditApptData({ ...editApptData, location: val })}
+                            placeholder="Type your location"
+                          />
+                        </td>
+
+                        <select
+                          className="inline-input"
+                          name="status"
+                          value={editData.status}
+                          onChange={handleEditChange}
+                        >
+                          <option>Applied</option>
+                          <option>Under Review</option>
+                          <option>Interview</option>
+                          <option>Rejected</option>
+                          <option>Accepted</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button onClick={() => saveEdit(app.id)}>Save</button>
+                        {' '}
+                        <button onClick={cancelEdit}>Cancel</button>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td>{app.title}</td>
+                      <td>{app.company}</td>
+                      <td>{app.date}</td>
+                      <td>{app.status}</td>
+                      <td>
+                        <button onClick={() => startEdit(app)}>Edit</button>
+                        {' '}
+                        <button onClick={() => deleteApplication(app.id)}>Delete</button>
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))}
+
             </tbody>
           </table>
         </section>
@@ -201,60 +374,138 @@ function Dashboard() {
             <form className="dashboard-form" onSubmit={addAppointment}>
               <h3>Book an Appointment</h3>
 
-              <label>Appointment Type:</label>
-              <select name="type" required>
-                <option value="Career Counselling">Career Counselling</option>
-                <option value="Resume Review">Resume Review</option>
-                <option value="Interview Preparation">
-                  Interview Preparation
-                </option>
-              </select>
+              <div className="form-field">
+                <label htmlFor="type">Appointment Type</label>
+                <select id="type" name="type" required>
+                  <option value="Career Counselling">Career Counselling</option>
+                  <option value="Resume Review">Resume Review</option>
+                  <option value="Interview Preparation">Interview Preparation</option>
+                </select>
+              </div>
 
-              <label>Date:</label>
-              <input name="date" type="date" required />
+              <div className="form-field">
+                <label htmlFor="location">Location</label>
+                <select id="location" name="location">
+                  <option value="Online">Online</option>
+                  <option value="Career Centre">Career Centre</option>
+                </select>
+              </div>
 
-              <label>Time:</label>
-              <input name="time" type="time" required />
+              <div className="form-field">
+                <label htmlFor="date">Date</label>
+                <input id="date" name="date" type="date" required />
+              </div>
 
-              <label>Location:</label>
-              <select name="location">
-                <option value="Online">Online</option>
-                <option value="Career Centre">Career Centre</option>
-              </select>
+              <div className="form-field">
+                <label htmlFor="time">Time</label>
+                <input id="time" name="time" type="time" required />
+              </div>
 
-              <button type="submit" className="button">
-                Confirm Booking
-              </button>
+              <div className="form-actions">
+                <button type="submit" className="button">
+                  Confirm Booking
+                </button>
+              </div>
             </form>
           )}
 
-          <table>
-            <thead>
-              <tr>
-                <th>Appointment</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Location</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {appointments.map(app => (
-                <tr key={app.id}>
-                  <td>{app.type}</td>
-                  <td>{app.date}</td>
-                  <td>{app.time}</td>
-                  <td>{app.location}</td>
-                  <td>
-                    <button onClick={() => deleteAppointment(app.id)}>
-                      Delete
-                    </button>
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Job Title</th>
+                  <th>Company</th>
+                  <th>Date Applied</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+
+              <tbody>
+                {appointments.map(app => (
+                  <tr key={app.id}>
+                    {editingApptId === app.id ? (
+                      <>
+                        <td>
+
+
+
+
+
+
+
+
+
+                          
+                          <select
+                            className="inline-input"
+                            name="type"
+                            value={editApptData.type}
+                            onChange={handleApptEditChange}
+                          >
+                            <option value="Career Counselling">Career Counselling</option>
+                            <option value="Resume Review">Resume Review</option>
+                            <option value="Interview Preparation">Interview Preparation</option>
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            className="inline-input"
+                            name="date"
+                            type="date"
+                            value={editApptData.date}
+                            onChange={handleApptEditChange}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            className="inline-input"
+                            name="time"
+                            type="time"
+                            value={editApptData.time}
+                            onChange={handleApptEditChange}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            className="inline-input"
+                            name="location"
+                            value={editApptData.location}
+                            onChange={handleApptEditChange}
+                          >
+                            <option value="Online">Online</option>
+                            <option value="Career Centre">Career Centre</option>
+                          </select>
+                        </td>
+                        <td>
+                          <button onClick={() => saveAppointmentEdit(app.id)}>Save</button>
+                          {' '}
+                          <button onClick={cancelAppointmentEdit}>Cancel</button>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{app.type}</td>
+                        <td>{app.date}</td>
+                        <td>{app.time}</td>
+                        <td>{app.location}</td>
+                        <td>
+                          <button onClick={() => startEditAppointment(app)}>Edit</button>
+                          {' '}
+                          <button onClick={() => deleteAppointment(app.id)}>Delete</button>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {appointments.length === 0 && (
+            <p className="empty-state">
+              No appointments yet. Click "+ Book Appointment" to schedule one.
+            </p>
+          )}
         </section>
       </main>
 
