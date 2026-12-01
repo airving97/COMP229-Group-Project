@@ -35,4 +35,4 @@ const jobApplicationSchema = new mongoose.Schema(
     }
 );
 jobApplicationSchema.index({userId: 1});
-module.exports = mongoose.model("JobApplication", jobApplicationSchema);
+module.exports = mongoose.model("JobApplication", jobApplicationSchema, "jobApplication");
