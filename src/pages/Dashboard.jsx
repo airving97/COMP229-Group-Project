@@ -1,8 +1,17 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
+const API_URL = 'http://localhost:3000/api';
+
 function Dashboard() {
+  useEffect(() => {
+    // Fetch applications from the backend API
+    fetch(`${API_URL}/applications`)
+      .then(response => response.json())
+      .then(data => setApplications(data))
+      .catch(error => console.error('Error fetching applications:', error));
+
   const [applications, setApplications] = useState([
     {
       id: 1,
@@ -31,7 +40,8 @@ function Dashboard() {
   const [showApplicationForm, setShowApplicationForm] = useState(false)
   const [showAppointmentForm, setShowAppointmentForm] = useState(false)
 
-  function addApplication(event) {
+  //Add a new application to the list
+  async function addApplication(event) {
     event.preventDefault()
 
     const form = event.currentTarget
@@ -45,16 +55,50 @@ function Dashboard() {
       status: data.get('status')
     }
 
-    setApplications([...applications, newApplication])
-    form.reset()
-    setShowApplicationForm(false)
+    try {
+      const response = await fetch(`${API_URL}/applications`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(newApplication)
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to add application');
+        }
+
+        const addedApplication = await response.json();
+        setApplications(prev => [...prev, newApplication])
+        form.reset()
+        setShowApplicationForm(false);
+    } 
+    catch (error) {
+      console.error('Error adding application:', error);
+    }
+    
   }
 
+  //Delete an application from the list
   function deleteApplication(id) {
+    try {
+      fetch(`${API_URL}/applications/${id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete application');
+      }
+    } 
+    catch (error) {
+      console.error('Error deleting application:', error);
+    }
+
     setApplications(applications.filter(app => app.id !== id))
   }
 
-  function editApplication(app) {
+  //Edit an existing application
+  async function editApplication(app) {
     const title = prompt('Edit job title:', app.title)
     if (title === null || title.trim() === '') return
 
@@ -64,14 +108,29 @@ function Dashboard() {
     const status = prompt('Edit status:', app.status)
     if (status === null || status.trim() === '') return
 
-    setApplications(applications.map(item =>
-      item.id === app.id
-        ? { ...item, title, company, status }
-        : item
-    ))
+    try {
+      const response = await fetch(`${API_URL}/applications/${app.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ title, company, status })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to edit application');
+      }
+    } 
+    catch (error) {
+      console.error('Error editing application:', error);
+    }
+
+    const updatedApplications = await response.json();
+    setApplications(prev => prev.map(item => item.id === app.id ? updatedApplications : item));
   }
 
-  function addAppointment(event) {
+  //Add a new appointment to the list
+  async function addAppointment(event) {
     event.preventDefault()
 
     const form = event.currentTarget
@@ -85,12 +144,47 @@ function Dashboard() {
       location: data.get('location')
     }
 
-    setAppointments([...appointments, newAppointment])
+    try {
+      const response = await fetch(`${API_URL}/appointments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(newAppointment)
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to add appointment');
+      }
+      
+    const addedAppointment = await response.json();
+    setAppointments(prev => [...prev, newAppointment])
     form.reset()
     setShowAppointmentForm(false)
+
+    } 
+    catch (error) {
+      console.error('Error adding appointment:', error);
+    }
+
+    
   }
 
-  function deleteAppointment(id) {
+  //Delete an appointment from the list
+  async function deleteAppointment(id) {
+    try {
+      const response = await fetch(`${API_URL}/appointments/${id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to delete appointment');
+      }
+    }
+    catch (error) {
+      console.error('Error deleting appointment:', error);
+    }
+    
     setAppointments(appointments.filter(app => app.id !== id))
   }
 
@@ -264,5 +358,6 @@ function Dashboard() {
     </>
   )
 }
+)}
 
 export default Dashboard
