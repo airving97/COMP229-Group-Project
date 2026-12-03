@@ -1,22 +1,53 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 function Register() {
   const [message, setMessage] = useState('')
+  const navigate = useNavigate()
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    const password = event.target.password.value
-    const confirmPassword = event.target.confirmPassword.value
+    const form = event.target
+    const firstName = form.firstName.value
+    const lastName = form.lastName.value
+    const email = form.email.value
+    const password = form.password.value
+    const confirmPassword = form.confirmPassword.value
 
     if (password !== confirmPassword) {
       setMessage('Passwords do not match.')
       return
     }
 
-    setMessage('Registration is ready for backend integration.')
+    try {
+      setMessage('Creating account...')
+
+      const response = await fetch('http://localhost:5001/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: `${firstName} ${lastName}`,
+          email,
+          password,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Registration failed')
+      }
+
+      setMessage('Registration successful! Redirecting to login...')
+
+      setTimeout(() => navigate('/login'), 1500)
+    } catch (error) {
+      setMessage(error.message)
+    }
   }
 
   return (
@@ -60,12 +91,7 @@ function Register() {
 
             <div>
               <label htmlFor="confirmPassword">Confirm Password</label>
-              <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                required
-              />
+              <input type="password" id="confirmPassword" name="confirmPassword" required />
             </div>
 
             <button type="submit" className="button">
@@ -73,7 +99,7 @@ function Register() {
             </button>
           </form>
 
-          {message && <p>{message}</p>}
+          {message && <p role="status">{message}</p>}
 
           <p>
             Already have an account? <Link to="/login">Login here</Link>

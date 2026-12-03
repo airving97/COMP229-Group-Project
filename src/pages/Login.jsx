@@ -1,13 +1,41 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 function Login() {
   const [message, setMessage] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const navigate = useNavigate()
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setMessage('Login is ready for backend integration.')
+    setMessage('Logging in...')
+
+    try {
+      const response = await fetch('http://localhost:5001/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Login failed')
+      }
+
+      localStorage.setItem('token', data.token)
+      localStorage.setItem('user', JSON.stringify(data.user))
+
+      setMessage('Login successful!')
+
+      navigate('/')
+    } catch (error) {
+      setMessage(error.message)
+    }
   }
 
   return (
@@ -31,18 +59,32 @@ function Login() {
           <form id="loginForm" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email">Email Address</label>
-              <input type="email" id="email" name="email" required />
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
             </div>
 
             <div>
               <label htmlFor="password">Password</label>
-              <input type="password" id="password" name="password" required />
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
             </div>
 
             <button type="submit" className="button">Login</button>
           </form>
 
-          {message && <p>{message}</p>}
+          {message && <p role="status">{message}</p>}
 
           <p>
             Don't have an account? <Link to="/register">Register here</Link>
