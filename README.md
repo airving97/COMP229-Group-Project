@@ -1,16 +1,40 @@
-# React + Vite
+# CareerConnect
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+CareerConnect tracks job applications and career appointments with a React frontend and an Express/MongoDB API.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install dependencies from the repository root and backend:
 
-## React Compiler
+   ```sh
+   npm install
+   npm --prefix backend install
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2. Copy `backend/.env.example` to `backend/.env`, then set `MONGO_URI` and a long random `JWT_SECRET`. Keep the JWT secret stable between restarts so existing login tokens remain valid.
 
-## Expanding the ESLint configuration
+3. Start the frontend and API together:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+   ```sh
+   npm run dev
+   ```
+
+   Open the Vite URL shown in the terminal. The frontend proxies `/api` requests to the local API on port 5000. Use `npm run dev:web` or `npm run dev:api` to start only one service.
+
+## Render deployment
+
+The included `render.yaml` deploys the frontend and API together as one web service. Create a Render Blueprint from this repository and select the `frontend-react` branch after the pull request is merged. Provide a MongoDB Atlas connection string for `MONGO_URI`; Render generates `JWT_SECRET` for the first deployment. Do not rotate that secret unless you intend to invalidate existing login tokens.
+
+The service builds the frontend into `docs`, serves it from Express, and uses `/api` on the same origin. Render uses `/` as the frontend base path and checks `/api/health` before marking the service healthy. `CLIENT_ORIGIN` permits the existing GitHub Pages origin for cross-origin requests.
+
+## Separate frontend/API hosting
+
+`VITE_API_URL` is a build-time frontend setting. Its default is `/api` for the combined Render service. When building a separate frontend such as GitHub Pages, set it to the API URL including `/api` (for example, `https://your-render-service.onrender.com/api`) and set the API's `CLIENT_ORIGIN` to the frontend's origin. For GitHub Pages, keep the default `VITE_BASE_PATH` of `/COMP229-Group-Project/`; use `/` for a root-domain host.
+
+## Checks
+
+```sh
+npm run lint
+npm --prefix backend test
+npm run build
+```

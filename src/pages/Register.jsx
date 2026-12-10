@@ -1,22 +1,36 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAppData } from '../context/useAppData.js'
 
 function Register() {
-  const [message, setMessage] = useState('')
+  const { register, error } = useAppData()
+  const navigate = useNavigate()
+  const [submitting, setSubmitting] = useState(false)
+  const [validationError, setValidationError] = useState('')
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
-    const password = event.target.password.value
-    const confirmPassword = event.target.confirmPassword.value
+    const form = new FormData(event.currentTarget)
+    const password = form.get('password')
+    const confirmPassword = form.get('confirmPassword')
 
     if (password !== confirmPassword) {
-      setMessage('Passwords do not match.')
+      setValidationError('Passwords do not match.')
       return
     }
 
-    setMessage('Registration is ready for backend integration.')
+    setValidationError('')
+    setSubmitting(true)
+    const success = await register({
+      firstName: form.get('firstName'),
+      lastName: form.get('lastName'),
+      email: form.get('email'),
+      password,
+    })
+    setSubmitting(false)
+    if (success) navigate('/dashboard')
   }
 
   return (
@@ -68,12 +82,14 @@ function Register() {
               />
             </div>
 
-            <button type="submit" className="button">
-              Create Account
+            <button type="submit" className="button" disabled={submitting}>
+              {submitting ? 'Creating account...' : 'Create Account'}
             </button>
           </form>
 
-          {message && <p>{message}</p>}
+          {(validationError || error) && (
+            <p role="alert">{validationError || error}</p>
+          )}
 
           <p>
             Already have an account? <Link to="/login">Login here</Link>

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: careerconnect
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm --prefix backend ci --omit=dev && npm run build
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: VITE_BASE_PATH
+        value: /
+      - key: VITE_API_URL
+        value: /api
+      - key: CLIENT_ORIGIN
+        value: https://airving97.github.io
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false

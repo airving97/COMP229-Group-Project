@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useAppData } from '../context/AppDataContext.jsx'
+import { useAppData } from '../context/useAppData.js'
 
 function Dashboard() {
   const { applications, appointments } = useAppData()
@@ -29,6 +29,5 @@ function Dashboard() {
     </>
   )
 }
-)}
 
 export default Dashboard

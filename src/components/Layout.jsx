@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useAppData } from '../context/useAppData.js'
 
 /* Pages a visitor sees before logging in */
 const PUBLIC_PATHS = ['/', '/login', '/register']
@@ -72,6 +73,7 @@ function ExploreDropdown() {
 
 function Layout() {
   const { pathname } = useLocation()
+  const { logout } = useAppData()
   const isPublic = PUBLIC_PATHS.includes(pathname)
 
   return (
@@ -95,7 +97,7 @@ function Layout() {
             <NavLink to="/dashboard">Dashboard</NavLink>
             <NavLink to="/jobs">Job Tracker</NavLink>
             <NavLink to="/appointments">Appointments</NavLink>
-            <NavLink to="/login">Logout</NavLink>
+            <NavLink to="/login" onClick={logout}>Logout</NavLink>
           </nav>
         )}
       </header>

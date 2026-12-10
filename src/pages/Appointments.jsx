@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAppData } from '../context/AppDataContext.jsx'
+import { useAppData } from '../context/useAppData.js'
 import SelectOrType from '../components/SelectOrType.jsx'
 
 
@@ -15,7 +15,14 @@ const TODAY = new Date().toLocaleDateString('en-CA')
 
 
 function Appointments() {
-  const { appointments, setAppointments } = useAppData()
+  const {
+    appointments,
+    addAppointment,
+    updateAppointment,
+    deleteAppointment,
+    error,
+    loading,
+  } = useAppData()
 
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -26,7 +33,7 @@ function Appointments() {
   const [newLocation, setNewLocation] = useState(LOCATION_OPTIONS[0])
 
   /* Book a new appointment from the form */
-  function addAppointment(event) {
+  async function handleAddAppointment(event) {
     event.preventDefault()
 
     const form = event.currentTarget
@@ -36,14 +43,14 @@ function Appointments() {
     if (newType.trim() === '' || newLocation.trim() === '') return
 
     const newAppointment = {
-      id: Date.now(),
       type: newType.trim(),
       date: data.get('date'),
       time: data.get('time'),
       location: newLocation.trim()
     }
 
-    setAppointments([...appointments, newAppointment])
+    const created = await addAppointment(newAppointment)
+    if (!created) return
     form.reset()
     setNewType(TYPE_OPTIONS[0])
     setNewLocation(LOCATION_OPTIONS[0])
@@ -67,14 +74,11 @@ function Appointments() {
   }
 
   /* Save the draft. The blank checks run FIRST so nothing bad is saved */
-  function saveEdit(id) {
+  async function saveEdit(id) {
     if (!editData.date || !editData.time) return
     if (editData.type.trim() === '' || editData.location.trim() === '') return
 
-    setAppointments(appointments.map(item =>
-      item.id === id ? { ...item, ...editData } : item
-    ))
-    setEditingId(null)
+    if (await updateAppointment(id, editData)) setEditingId(null)
   }
 
   /* Throw away the draft */
@@ -83,8 +87,8 @@ function Appointments() {
   }
 
   /* Remove an appointment */
-  function deleteAppointment(id) {
-    setAppointments(appointments.filter(app => app.id !== id))
+  async function handleDeleteAppointment(id) {
+    await deleteAppointment(id)
   }
 
   return (
@@ -96,6 +100,8 @@ function Appointments() {
 
       <section className="dashboard-section">
         <h2>My Appointments</h2>
+        {error && <p role="alert">{error}</p>}
+        {loading && <p>Loading your appointments...</p>}
 
         <button className="button" onClick={() => setShowForm(!showForm)}>
           + Book Appointment
@@ -103,7 +109,7 @@ function Appointments() {
 
         {/* ----- Book Appointment form ----- */}
         {showForm && (
-          <form className="dashboard-form" onSubmit={addAppointment}>
+          <form className="dashboard-form" onSubmit={handleAddAppointment}>
             <h3>Book an Appointment</h3>
 
             <div className="form-field">
@@ -218,7 +224,7 @@ function Appointments() {
                       <td>
                         <button onClick={() => startEdit(app)}>Edit</button>
                         {' '}
-                        <button onClick={() => deleteAppointment(app.id)}>Delete</button>
+                        <button onClick={() => handleDeleteAppointment(app.id)}>Delete</button>
                       </td>
                     </>
                   )}

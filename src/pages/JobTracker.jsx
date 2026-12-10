@@ -1,40 +1,46 @@
 import { useState } from 'react'
-import { useAppData } from '../context/AppDataContext.jsx'
+import { useAppData } from '../context/useAppData.js'
 
 /* ============================================================
    JOB TRACKER PAGE  (/jobs)
    Add, edit (inline) and delete job applications.
    ============================================================ */
 function JobTracker() {
-  const { applications, setApplications } = useAppData()
+  const {
+    applications,
+    addApplication,
+    updateApplication,
+    deleteApplication,
+    error,
+    loading,
+  } = useAppData()
 
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [editData, setEditData] = useState({})
 
   /* Add a new application from the form */
-  function addApplication(event) {
+  async function handleAddApplication(event) {
     event.preventDefault()
 
     const form = event.currentTarget
     const data = new FormData(form)
 
     const newApplication = {
-      id: Date.now(),
       title: data.get('title'),
       company: data.get('company'),
       date: data.get('date'),
       status: data.get('status')
     }
 
-    setApplications([...applications, newApplication])
+    const created = await addApplication(newApplication)
+    if (!created) return
     form.reset()
     setShowForm(false)
   }
 
-  /* Remove an application */
-  function deleteApplication(id) {
-    setApplications(applications.filter(app => app.id !== id))
+  async function handleDeleteApplication(id) {
+    await deleteApplication(id)
   }
 
   /* Start inline editing: copy the row's values into the draft */
@@ -54,13 +60,10 @@ function JobTracker() {
   }
 
   /* Save the draft (blank title/company is rejected) */
-  function saveEdit(id) {
+  async function saveEdit(id) {
     if (editData.title.trim() === '' || editData.company.trim() === '') return
 
-    setApplications(applications.map(item =>
-      item.id === id ? { ...item, ...editData } : item
-    ))
-    setEditingId(null)
+    if (await updateApplication(id, editData)) setEditingId(null)
   }
 
   /* Throw away the draft */
@@ -77,6 +80,8 @@ function JobTracker() {
 
       <section className="dashboard-section">
         <h2>My Job Applications</h2>
+        {error && <p role="alert">{error}</p>}
+        {loading && <p>Loading your saved applications...</p>}
 
         <button className="button" onClick={() => setShowForm(!showForm)}>
           + Add Application
@@ -84,7 +89,7 @@ function JobTracker() {
 
         {/* ----- Add Application form ----- */}
         {showForm && (
-          <form className="dashboard-form" onSubmit={addApplication}>
+          <form className="dashboard-form" onSubmit={handleAddApplication}>
             <h3>Add a Job Application</h3>
 
             <div className="form-field">
@@ -195,7 +200,7 @@ function JobTracker() {
                       <td>
                         <button onClick={() => startEdit(app)}>Edit</button>
                         {' '}
-                        <button onClick={() => deleteApplication(app.id)}>Delete</button>
+                        <button onClick={() => handleDeleteApplication(app.id)}>Delete</button>
                       </td>
                     </>
                   )}

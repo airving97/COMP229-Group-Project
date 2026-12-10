@@ -1,13 +1,23 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAppData } from '../context/useAppData.js'
 
 function Login() {
-  const [message, setMessage] = useState('')
+  const { login, error } = useAppData()
+  const navigate = useNavigate()
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setMessage('Login is ready for backend integration.')
+    setSubmitting(true)
+    const form = new FormData(event.currentTarget)
+    const success = await login({
+      email: form.get('email'),
+      password: form.get('password'),
+    })
+    setSubmitting(false)
+    if (success) navigate('/dashboard')
   }
 
   return (
@@ -39,10 +49,12 @@ function Login() {
               <input type="password" id="password" name="password" required />
             </div>
 
-            <button type="submit" className="button">Login</button>
+            <button type="submit" className="button" disabled={submitting}>
+              {submitting ? 'Logging in...' : 'Login'}
+            </button>
           </form>
 
-          {message && <p>{message}</p>}
+          {error && <p role="alert">{error}</p>}
 
           <p>
             Don't have an account? <Link to="/register">Register here</Link>

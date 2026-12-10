@@ -3,6 +3,11 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/COMP229-Group-Project/',
+  base: process.env.VITE_BASE_PATH || '/COMP229-Group-Project/',
   build: { outDir: 'docs' },
+  server: {
+    proxy: {
+      '/api': 'http://127.0.0.1:5000',
+    },
+  },
 })
