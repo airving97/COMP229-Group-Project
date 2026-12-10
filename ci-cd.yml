@@ -2,38 +2,43 @@ name: CareerConnect CI/CD
 on:
   push:
      branches:
-       -main
+       - main
   pull_request:
      branches:
-       -main
+       - main
 permissions:
   contents: read
 
 jobs:
   build:
-  name: Build and Quality Check
-  run-on: ubuntu-latest
+    name: Build and Quality Check
+    runs-on: ubuntu-latest
 
-steps:
-  -name: Checkout Repository 
-  uses: actions/checkout@v4
-  with:
-    node-version: 22
-    cache: npm
+    steps:
+      - name: Checkout Repository 
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-  -name: Install Dependencies
-  run: npm ci
+      - name: Install Dependencies
+        run: npm ci
 
-  -name: Run ESLint 
-  run: npm run lint
+      - name: Run ESLint
+        run: npm run lint
 
-  -name: Build Application
-  run: npm run build
+      - name: Build Application
+        run: npm run build
 
-  -name: Upload Build Artifact
-  uses: actions/upload-artifact@v4
-
-  with: 
-  name: careerconnect-build
-  path: docs/
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with: 
+          name: careerconnect-build
+          path: dist/
+         
+         
   
+ 
