@@ -1,5 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-
+import { HashRouter, Routes, Route } from 'react-router-dom'
 import { AppDataProvider } from './context/AppDataContext.jsx'
 import Layout from './components/Layout.jsx'
 
@@ -13,7 +12,7 @@ import Appointments from './pages/Appointments.jsx'
 function App() {
   return (
     <AppDataProvider>
-      <BrowserRouter basename="/COMP229-Group-Project">
+      <HashRouter>
         <Routes>
           {/* Login and Register still have their own header/footer for now */}
           <Route path="/login" element={<Login />} />
@@ -27,7 +26,7 @@ function App() {
             <Route path="/appointments" element={<Appointments />} />
           </Route>
         </Routes>
-      </BrowserRouter>
+      	</HashRouter>
     </AppDataProvider>
   )
 }
